@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug Login Form</title>
+</head>
+<body>
+    <h1>Debug Login Form</h1>
+    
+    <h2>Test 1: Direct API Call</h2>
+    <button onclick="testDirectAPI()">Test Direct API</button>
+    <div id="api-result"></div>
+    
+    <h2>Test 2: Form Submission</h2>
+    <form id="test-form" onsubmit="testFormSubmit(event)">
+        <input type="email" id="email" value="testuser@test.com" placeholder="Email">
+        <input type="password" id="password" value="password123" placeholder="Password">
+        <button type="submit">Test Submit</button>
+    </form>
+    <div id="form-result"></div>
+    
+    <h2>Test 3: Network Monitor</h2>
+    <div id="network-log"></div>
+    
+    <script>
+        // Test 1: Direct API call
+        async function testDirectAPI() {
+            const result = document.getElementById('api-result');
+            result.innerHTML = 'Testing...';
+            
+            try {
+                const response = await fetch('http://localhost:3001/auth/email/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: 'testuser@test.com',
+                        password: 'password123'
+                    })
+                });
+                
+                const data = await response.text();
+                result.innerHTML = `Status: ${response.status}<br>Response: ${data}`;
+            } catch (error) {
+                result.innerHTML = `Error: ${error.message}`;
+            }
+        }
+        
+        // Test 2: Form submission
+        function testFormSubmit(event) {
+            event.preventDefault();
+            const result = document.getElementById('form-result');
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            result.innerHTML = `Form submitted with: ${email} / ${password}`;
+            
+            // Try to submit via fetch
+            testDirectAPI();
+        }
+        
+        // Monitor network requests
+        const originalFetch = window.fetch;
+        window.fetch = function(...args) {
+            const log = document.getElementById('network-log');
+            log.innerHTML += `<div>Fetch: ${args[0]}</div>`;
+            return originalFetch.apply(this, args);
+        };
+        
+        console.log('Debug script loaded');
+    </script>
+</body>
+</html>

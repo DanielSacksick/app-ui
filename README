@@ -1,0 +1,436 @@
+# Data Analyst Copilot SaaS
+
+## 🚨 DÉMARRAGE RAPIDE - LISEZ CECI EN PREMIER
+
+### 🎉 STATUS : PROBLÈME LOGIN RÉSOLU ! (29/10/2025 - 10:14 UTC)
+- **Login/Signup** : ✅ COMPLÈTEMENT FONCTIONNEL - Formulaire se soumet au backend
+- **Page /insights** : ✅ Accessible après authentification
+- **Services** : ✅ Frontend (3000) + Backend (3001) + PostgreSQL (5435) ACTIFS
+- **Utilisateur Test** : ✅ testuser@test.com / password123 OPÉRATIONNEL
+
+### 🔑 SOLUTION STEP-BY-STEP (Si problème de login)
+```bash
+# 1. Diagnostic complet
+make diagnostic
+
+# 2. Créer fichiers configuration
+make setup-env
+
+# 3. Vérifier PostgreSQL
+docker ps | grep postgres
+
+# 4. Migrer base de données
+cd app && wasp db migrate-dev
+
+# 5. Créer utilisateur test
+make create-test-user
+
+# 6. Démarrer application
+cd app && wasp start
+```
+
+### ✅ RÉSULTAT ATTENDU
+- Frontend accessible : http://localhost:3000
+- Backend actif : Port 3001
+- Login fonctionnel : testuser@test.com / password123
+- Redirection automatique vers /insights après login
+
+
+
+### ⚡ Si l'application ne démarre pas :
+```bash
+make fix-ports
+```
+
+### 🔧 Avant chaque démarrage :
+```bash
+make ports-clean
+cd app && wasp start
+```
+
+### 🔑 Credentials de test :
+- **Email** : `testuser@test.com` ✅ **VÉRIFIÉ ET FONCTIONNEL**
+- **Password** : `password123`
+- **⚠️ IMPORTANT** : Allez d'abord sur http://localhost:3000/login pour vous connecter
+- **Après login** : Vous serez automatiquement redirigé vers http://localhost:3000/insights
+- **Page Connectors** : http://localhost:3000/connectors (via sidebar Knowledge > Connectors)
+
+**Note** : L'ancien utilisateur `admin@test.com` utilisait bcrypt (incompatible). Le nouveau `testuser@test.com` utilise Argon2id (compatible avec Wasp).
+
+### ⚠️ Troubleshooting: "/insights introuvable"
+Si vous obtenez "404" ou "introuvable" sur /insights :
+1. La route /insights nécessite l'authentification (`authRequired: true`)
+2. Allez d'abord sur http://localhost:3000/login
+3. Connectez-vous avec admin@test.com / password123
+4. Vous serez automatiquement redirigé vers /insights après le login
+
+---
+
+## ✅ PHASE 1.9 - Page Analysis Canvas COMPLÉTÉE (31/10/2025)
+
+### Nouvelle Fonctionnalité : Canvas Collaboratif
+- **Page /analysis** : Interface canvas éditable pour analyses collaboratives humain-IA
+- **4 Types de Blocks** : Markdown, Chart (Recharts), Iframe, Text
+- **Édition Inline** : Édition directe des blocks markdown et texte avec preview
+- **Hook useCanvasBlocks** : Gestion d'état complète (add, update, delete, move, duplicate)
+- **Composants Modulaires** : Architecture extensible pour nouveaux types de blocks
+- **Données de Démonstration** : Exemples pré-chargés pour validation UX
+
+### Composants Créés
+- `AnalysisCanvas.tsx` : Container principal du canvas
+- `MarkdownBlock.tsx` : Block markdown avec syntax highlighting
+- `ChartBlock.tsx` : Block graphiques avec Recharts (bar, line, pie, scatter, area)
+- `IframeBlock.tsx` : Block iframe pour dashboards embedded
+- `TextBlock.tsx` : Block texte riche éditable
+- `useCanvasBlocks.ts` : Hook de gestion d'état
+
+### Dépendances Ajoutées
+- **recharts** : Librairie de graphiques React pour ChartBlock
+
+## ✅ PHASE 1.8 - Backend Connectors COMPLÉTÉE
+
+### Nouvelles Fonctionnalités Backend
+- **Schema Database** : Tables connectors, connector_secrets, connector_audit avec relations Prisma
+- **Service Chiffrement** : AES-256-GCM sécurisé avec rotation de clés et audit trail
+- **API REST** : POST /api/connectors/test fonctionnel avec validation PostgreSQL read-only
+- **Sécurité Renforcée** : Secrets chiffrés, timeouts, validation SSL, sanitisation erreurs
+- **Variables d'Environnement** : CONNECTOR_SECRET_KEY et CONNECTOR_KEY_ID configurées
+
+## ✅ PHASE 1.7 - Page Connectors COMPLÉTÉE
+
+### Fonctionnalités Frontend
+- **Page Connectors** : Interface complète de gestion des connecteurs de base de données (/connectors)
+- **Navigation Hiérarchique** : Sidebar avec sous-menus expandables (Knowledge > Connectors)
+- **UI Moderne** : Interface style SaaS avec statistiques, tableau et actions CRUD
+- **Modal AddConnector** : Composant complet pour ajouter des connecteurs PostgreSQL avec test de connexion
+- **Architecture Extensible** : Structure prête pour backend et chiffrement des secrets
+
+## ✅ PHASE 1.4 - Chat UI + Agent Integration COMPLÉTÉE
+
+### Fonctionnalités Précédentes
+- **Interface Chat Claude/GPT** : Design conversationnel avec avatars et streaming
+- **Agent Integration** : Connexion complète avec app-v4 FastAPI sur port 8003
+- **CORS Configuration** : Configuration CORS optimale pour cross-origin requests
+- **Streaming SSE** : Server-Sent Events avec tool calling et reasoning visibles
+- **7 Outils Disponibles** : SQL Database, Chart Generation, Dashboard Creation, Excel Export, RAG Search, Knowledge Graph, Web Search
+- **Error Handling** : Diagnostics détaillés des erreurs de connexion
+- **Tool Calling UI** : Affichage temps réel des tool calls avec statuts (running/completed/error)
+
+## 🎯 Proposition de Valeur
+Un SaaS AI-first qui permet aux data analysts et business users de converser avec leurs données pour générer automatiquement des dashboards, analyses et insights actionnables, sans écrire de code.
+
+### Différenciateurs Clés
+- **Expérience "Cursor pour la data"** : Interface conversationnelle + résultats structurés
+- **Auto-enrichissement** : Les dashboards et analyses se créent automatiquement pendant les conversations
+- **Multi-source intelligent** : SQL, RAG, Knowledge Graph en un seul endroit
+- **Production-ready** : Pas un prototype, mais un vrai SaaS multi-tenant
+
+## 🚀 Démarrage Rapide
+
+### Prérequis
+- Node.js 18+ 
+- Python 3.8+
+- Docker & Docker Compose
+- Wasp CLI (installé automatiquement)
+
+### Installation
+```bash
+# Clone et setup initial
+git clone <your-repo>
+cd frontend/app-ui
+
+# Setup automatique (installe Wasp, configure env, install deps)
+make setup
+
+# 🔧 IMPORTANT : Nettoyage des ports AVANT de démarrer
+make ports-clean
+
+# Démarrer l'environnement complet
+make dev-full
+```
+
+## 🚨 RÉSOLUTION PROBLÈMES DE PORTS (OBLIGATOIRE)
+
+### ⚡ Solution Rapide
+```bash
+# Si l'application ne démarre pas ou change de ports :
+make fix-ports
+```
+
+### 🔍 Diagnostic et Nettoyage Manuel
+```bash
+# 1. Diagnostiquer les conflits
+make ports-check
+
+# 2. Nettoyer les processus conflictuels  
+make ports-clean
+
+# 3. Redémarrer proprement
+make wasp-restart
+```
+
+### 🛠️ Commandes de Maintenance
+| Commande | Description | Quand l'utiliser |
+|----------|-------------|------------------|
+| `make ports-check` | Diagnostic complet des ports | Avant de démarrer, en cas de problème |
+| `make ports-clean` | Nettoyage des conflits | **TOUJOURS avant `wasp start`** |
+| `make wasp-restart` | Redémarrage sécurisé | Après nettoyage |
+| `make fix-ports` | Solution automatisée | En cas de doute, problème récurrent |
+
+### ⚠️ Règles Importantes
+1. **TOUJOURS** faire `make ports-clean` avant `wasp start`
+2. **JAMAIS** lancer plusieurs `wasp start` simultanément
+3. En cas de blocage : `make fix-ports`
+4. Ports utilisés : 3000 (client) + 3001 (serveur) + 8003 (agent)
+
+### Accès
+- **Frontend SaaS** : http://localhost:3000
+- **Backend SaaS** : http://localhost:3001  
+- **Agent IA** : http://localhost:8003
+- **PostgreSQL** : localhost:5434
+
+## 📁 Architecture
+
+### Structure Projet
+```
+app-ui/                           # SaaS OpenSaaS Integration
+├── app/                          # Application Wasp principale
+│   ├── main.wasp                # Configuration Wasp
+│   ├── src/                     # Code React + Node.js
+│   ├── schema.prisma            # Schéma base de données
+│   └── .env.server/.env.client  # Configuration environnement
+├── ../app-v4/                   # Agent IA existant (microservice)
+│   ├── api/                     # FastAPI avec streaming
+│   ├── agents/postgres_enhanced/ # Agent autonome
+│   └── services/runtime/        # MCP Router + tools
+├── e2e-tests/                   # Tests end-to-end
+├── Makefile                     # Commandes d'intégration
+└── developer_context.md         # Contexte technique détaillé
+```
+
+### Stack Technique
+- **Frontend** : React + TypeScript + shadcn/ui + Tailwind CSS
+- **Backend SaaS** : Wasp + Node.js + Prisma + PostgreSQL  
+- **Agent IA** : FastAPI + MCP + OpenAI + PostgreSQL Pool
+- **Base de Données** : PostgreSQL partagée avec schémas séparés
+- **Intégrations** : Metabase (MCP), Qdrant, pg_vector
+
+## 🔧 Commandes Disponibles
+
+### Développement
+```bash
+make help              # Afficher toutes les commandes
+make setup             # Setup initial complet
+make dev-full          # Démarrer OpenSaaS + Agent IA
+make dev-frontend      # Démarrer seulement OpenSaaS
+make dev-agent         # Démarrer seulement Agent IA
+```
+
+### Base de Données
+```bash
+make db-migrate        # Migrations OpenSaaS + extensions
+make db-seed           # Données de test
+make db-sync-schemas   # Sync schémas OpenSaaS ↔ app-v4
+```
+
+### Tests & Qualité
+```bash
+make test-chat-integration  # Tests intégration Chat UI ↔ Agent FastAPI
+make test-integration       # Tests intégration OpenSaaS ↔ Agent
+make test-e2e              # Tests end-to-end complets
+make validate              # Validation setup et configuration
+```
+
+### Maintenance
+```bash
+make status            # Status des services
+make logs              # Voir les logs
+make clean             # Nettoyer cache
+make restart           # Redémarrer tous les services
+```
+
+## 🏗️ Plan d'Implémentation
+
+### ✅ PHASE 0 : Setup OpenSaaS (Complétée)
+- [x] Clone OpenSaaS starter
+- [x] Configuration environnement
+- [x] Makefile d'intégration
+- [x] Documentation technique
+
+### ✅ PHASE 1 : UI Shell & Layout (2-3 sessions) - Complétée
+- [x] Layout principal avec sidebar collapsible ✅
+- [x] Chat UI principale (inspiré Claude/ChatGPT) ✅
+- [x] Split view Chat + Preview resizable ✅
+
+### ✅ PHASE 2 : Composants "Artifacts" (3-4 sessions) - Step 2.1 Complété
+- [x] Dashboard Card component (Metabase iframe) ✅
+- [x] Liste dynamique Dashboards/Analysis ✅
+- [ ] Analysis Document component (Markdown + charts)
+
+### ⏳ PHASE 3 : Connexion Agent (4-5 sessions)
+- [ ] API Routes pour l'agent (/api/chat streaming)
+- [ ] Migration logique Chainlit → API custom
+- [ ] Intégration Metabase MCP
+
+### ⏳ PHASE 4 : Persistence (2-3 sessions)
+- [ ] Extension schéma DB (conversations, messages, dashboards)
+- [ ] CRUD operations avec Prisma
+- [ ] Historique utilisateur
+
+### ⏳ PHASE 5 : Knowledge Management (3-4 sessions)
+- [ ] UI Connectors (DB, Excel, API, Documents)
+- [ ] Intégration RAG/Knowledge Graph
+- [ ] Sources de données utilisateur
+
+### ⏳ PHASE 6 : Features SaaS (3-4 sessions)
+- [ ] Multi-tenant & Permissions
+- [ ] Billing Stripe via OpenSaaS
+- [ ] Settings & Admin
+
+**Total estimé** : 20-25 sessions
+
+## 🔗 Intégration Agent IA
+
+### Architecture Hybride
+- **Frontend** : OpenSaaS (Wasp + React) pour features SaaS
+- **Backend Agent** : app-v4 FastAPI comme microservice
+- **Communication** : API REST + WebSocket/SSE
+- **Base de Données** : PostgreSQL partagée, schémas séparés
+
+### Points d'Intégration
+1. **API Gateway** : OpenSaaS route requêtes chat → app-v4
+2. **Auth Bridge** : Partage tokens JWT entre services  
+3. **Database Schema** : Extension schéma OpenSaaS
+4. **Asset Management** : Dashboards/analyses via OpenSaaS
+
+### Agent Capabilities (Héritées de app-v4)
+- **Raisonnement Autonome** : 5 itérations avec tool calling
+- **MCP Router** : Point unique d'accès aux outils
+- **Pool PostgreSQL** : Gestion avancée connexions
+- **Conversations Multi-Tours** : Mémoire conversationnelle
+- **Observabilité** : Traçage complet runs et tools
+- **Metabase Integration** : Création dashboards automatique
+
+## 🚨 Troubleshooting
+
+### Problèmes Courants
+
+#### 🎯 RÉSOLU : Formulaire Login ne se soumet pas (29/10/2025)
+**Symptômes** : Bouton login grisé, aucune requête réseau, diagnostic "postgres up but invalid credentials"
+
+**Cause Racine Identifiée** :
+- Fichiers .env manquants → Configuration serveur absente
+- Services Wasp non démarrés → Aucun backend pour traiter les requêtes
+- Utilisateur test absent → Aucun compte pour tester l'authentification
+
+**Solution Définitive** :
+```bash
+# 1. Diagnostic complet
+make diagnostic
+
+# 2. Créer fichiers configuration
+make setup-env
+
+# 3. Migrer base de données
+cd app && wasp db migrate-dev
+
+# 4. Créer utilisateur test
+make create-test-user
+
+# 5. Démarrer application
+cd app && wasp start
+```
+
+**Résultat** : Login complètement fonctionnel avec testuser@test.com / password123
+
+#### 🔥 Services ne démarrent pas / Ports occupés
+```bash
+# SOLUTION IMMÉDIATE
+make fix-ports
+
+# Ou étape par étape :
+make ports-check    # Diagnostic
+make ports-clean    # Nettoyage
+make wasp-restart   # Redémarrage
+```
+
+#### 🚨 Page /insights se bloque ou boucle après login
+Il y a deux causes principales connues pour ce problème :
+
+**Cause 1 : Boucle de rendu infinie (la plus fréquente)**
+- **Symptôme** : La page charge en boucle, l'onglet du navigateur peut planter.
+- **Solution** : Le problème a été corrigé. Si cela se reproduit, il s'agit d'une régression. Assurez-vous que les fonctions passées en props aux composants enfants (ex: `ChatInterface`) sont stabilisées avec `useCallback`.
+
+**Cause 2 : Vérification d'email activée**
+- **Symptôme** : Vous êtes redirigé vers une page de login grisée ou une page vous demandant de vérifier votre email.
+- **Solution** : Utilisez l'utilisateur pré-vérifié et fonctionnel.
+  - **Email** : `testuser@test.com`
+  - **Password** : `password123`
+
+#### ⚡ Wasp change constamment de ports
+```bash
+# Cause : Conflits avec conteneurs Docker (metabase, open-webui)
+# Solution définitive :
+make ports-clean    # Libère les ports 3000-3001
+cd app && wasp start # Démarre sur les bons ports
+```
+
+#### Erreurs de base de données
+```bash
+# Redémarrer PostgreSQL
+cd ../app-v4 && make postgres-down && make postgres-up
+
+# Re-migrer les schémas
+make db-migrate
+```
+
+#### Agent IA ne répond pas
+```bash
+# Tester l'agent directement
+cd ../app-v4 && make test-autonomous
+
+# Vérifier l'intégration
+make test-integration
+```
+
+### Logs de Debug
+- **OpenSaaS** : Logs dans terminal `make dev-frontend`
+- **Agent IA** : Logs dans terminal `make dev-agent`  
+- **PostgreSQL** : `docker logs saas-postgres`
+
+## 📚 Documentation Technique
+
+### Pour Développeurs
+- **developer_context.md** : Contexte technique détaillé
+- **app-v4/developer_context.md** : Documentation agent existant
+- **Wasp Docs** : https://wasp.sh/docs
+
+### Pour Déploiement
+- **Production Build** : `make build-production`
+- **Environment Variables** : Voir `.env.server/.env.client`
+- **Database Migrations** : Géré par Wasp + scripts app-v4
+
+## 🎯 Success Metrics
+
+### Phase 0 ✅
+- [x] OpenSaaS démarre et auth fonctionne
+- [x] Makefile d'intégration opérationnel
+- [x] Documentation technique complète
+
+### Objectifs Intégration
+- [ ] Chat UI React ↔ app-v4 agent
+- [ ] Streaming responses dans React
+- [ ] Dashboards Metabase dans UI
+- [ ] Conversations persistées
+
+### Production Ready
+- [ ] Multi-tenant isolation
+- [ ] Billing opérationnel
+- [ ] Performance équivalente
+- [ ] Tests e2e 100%
+
+---
+
+**Status** : Phase 0 complétée ✅  
+**Next** : Phase 1 - UI Shell & Layout  
+**Contact** : Voir developer_context.md pour handoff technique

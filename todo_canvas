@@ -1,0 +1,575 @@
+# Plan d'Exécution - Page Analysis avec Canvas Éditable
+
+Après analyse du contexte, voici le plan détaillé pour créer la page `/analysis` avec canvas collaboratif humain-IA.
+
+## 🎯 Vision de la Fonctionnalité
+
+**Page Analysis** : Interface split-view avec :
+- **Gauche (60%)** : Canvas éditable avec blocs markdown/graphs/iframes
+- **Droite (40%)** : Chat interface (réutilisation de ChatInterface.tsx)
+- **Collaboration** : IA génère des blocs, humain édite/réorganise
+
+---
+
+## 📋 Plan d'Exécution Détaillé
+
+### PHASE A : Structure de Base (app-ui)
+**Durée estimée** : 1 session
+
+#### A.1 - Routing et Navigation
+```typescript
+// app/main.wasp - Ajouter nouvelle route
+route AnalysisRoute { path: "/analysis", to: AnalysisPage }
+page AnalysisPage {
+  component: import { AnalysisPage } from "@src/pages/AnalysisPage"
+}
+```
+
+**Fichiers à créer** :
+- `app/src/pages/AnalysisPage.tsx` - Page principale
+- `app/src/components/analysis/AnalysisLayout.tsx` - Layout split-view
+
+#### A.2 - Mise à jour Sidebar
+**Fichier** : `app/src/components/layout/DataAnalystSidebar.tsx`
+
+```typescript
+// Ajouter item Analysis
+{
+  label: "Analysis",
+  icon: FileText,
+  route: "/analysis",
+  badge: null
+}
+```
+
+**Tests de validation** :
+- ✅ Navigation `/analysis` accessible
+- ✅ Item sidebar actif
+- ✅ Layout partagé avec autres pages
+
+---
+
+### PHASE B : Canvas Architecture (app-ui)
+**Durée estimée** : 2 sessions
+
+#### B.1 - Composants Canvas de Base
+
+**Fichiers à créer** :
+
+1. **`app/src/components/analysis/AnalysisCanvas.tsx`**
+```typescript
+interface CanvasBlock {
+  id: string;
+  type: 'markdown' | 'chart' | 'iframe' | 'text';
+  content: any;
+  position: number;
+  metadata: {
+    createdBy: 'human' | 'ai';
+    createdAt: Date;
+    lastEditedAt: Date;
+  };
+}
+
+// Gestion drag-and-drop, réorganisation
+```
+
+2. **`app/src/components/analysis/blocks/MarkdownBlock.tsx`**
+```typescript
+// Éditeur markdown avec preview
+// Utilise react-markdown + syntax highlighting
+```
+
+3. **`app/src/components/analysis/blocks/ChartBlock.tsx`**
+```typescript
+// Wrapper pour Recharts/D3 graphs
+// Support edition paramètres via UI
+```
+
+4. **`app/src/components/analysis/blocks/IframeBlock.tsx`**
+```typescript
+// Embed Metabase dashboards, external content
+// Sandboxing sécurisé
+```
+
+5. **`app/src/components/analysis/blocks/TextBlock.tsx`**
+```typescript
+// Texte riche généré par IA
+// Éditable en WYSIWYG
+```
+
+#### B.2 - Block Management
+
+**Fichier** : `app/src/components/analysis/BlockToolbar.tsx`
+- Add new block (+ button)
+- Reorder blocks (drag handles)
+- Delete/duplicate blocks
+- AI generation trigger
+
+**Fichier** : `app/src/hooks/useCanvasBlocks.ts`
+```typescript
+// State management pour blocks
+// Persistence locale + sync backend
+// Undo/redo stack
+```
+
+**Tests de validation** :
+- ✅ Ajout/suppression blocks
+- ✅ Réorganisation drag-and-drop
+- ✅ Édition inline markdown
+- ✅ Rendu charts et iframes
+
+---
+
+### PHASE C : Split-View Layout (app-ui)
+**Durée estimée** : 1 session
+
+#### C.1 - Layout Resizable
+
+**Fichier** : `app/src/components/analysis/AnalysisLayout.tsx`
+
+```typescript
+// Utilise react-resizable-panels ou custom
+const AnalysisLayout = () => {
+  return (
+    <DataAnalystLayout>
+      <ResizablePanelGroup direction="horizontal">
+        <ResizablePanel defaultSize={60} minSize={40}>
+          <AnalysisCanvas />
+        </ResizablePanel>
+        
+        <ResizableHandle />
+        
+        <ResizablePanel defaultSize={40} minSize={30}>
+          <ChatInterface 
+            mode="analysis"
+            onArtifactGenerated={handleNewBlock}
+          />
+        </ResizablePanel>
+      </ResizablePanelGroup>
+    </DataAnalystLayout>
+  );
+};
+```
+
+#### C.2 - Intégration ChatInterface
+
+**Modification** : `app/src/components/ui/ChatInterface.tsx`
+
+```typescript
+interface ChatInterfaceProps {
+  mode?: 'standalone' | 'analysis';
+  onArtifactGenerated?: (artifact: CanvasBlock) => void;
+  // ... existing props
+}
+
+// Ajouter callback pour artifacts générés
+// Mode analysis = pas de preview intégré, envoie au canvas
+```
+
+**Tests de validation** :
+- ✅ Resize panels fluide
+- ✅ ChatInterface réutilisable
+- ✅ Communication Canvas ↔ Chat
+
+---
+
+### PHASE D : Backend Analysis API (app-ui)
+**Durée estimée** : 1 session
+
+#### D.1 - Schema Database
+
+**Fichier** : `app/schema.prisma`
+
+```prisma
+model AnalysisDocument {
+  id          String   @id @default(uuid())
+  title       String
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  blocks      AnalysisBlock[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([userId])
+}
+
+model AnalysisBlock {
+  id            String   @id @default(uuid())
+  documentId    String
+  document      AnalysisDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  type          String   // 'markdown' | 'chart' | 'iframe' | 'text'
+  content       Json
+  position      Int
+  createdBy     String   // 'human' | 'ai'
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  @@index([documentId, position])
+}
+```
+
+#### D.2 - API Operations
+
+**Fichier** : `app/src/server/analysis.ts`
+
+```typescript
+// CRUD operations
+export const createAnalysisDocument: CreateAnalysisDocument = ...
+export const getAnalysisDocuments: GetAnalysisDocuments = ...
+export const updateAnalysisBlock: UpdateAnalysisBlock = ...
+export const reorderBlocks: ReorderBlocks = ...
+export const deleteAnalysisBlock: DeleteAnalysisBlock = ...
+```
+
+**Fichier** : `app/main.wasp`
+
+```wasp
+// Définir queries et actions
+query getAnalysisDocuments { ... }
+query getAnalysisDocument { ... }
+action createAnalysisDocument { ... }
+action updateAnalysisBlock { ... }
+action deleteAnalysisBlock { ... }
+action reorderBlocks { ... }
+```
+
+**Tests de validation** :
+- ✅ Migrations Prisma
+- ✅ CRUD documents et blocks
+- ✅ Persistence temps réel
+
+---
+
+### PHASE E : Agent Integration (app-v4)
+**Durée estimée** : 2 sessions
+
+#### E.1 - Nouveaux Endpoints FastAPI
+
+**Fichier** : `app-v4/api/routers/analysis.py`
+
+```python
+from fastapi import APIRouter, Depends
+from sse_starlette.sse import EventSourceResponse
+
+router = APIRouter(prefix="/analysis", tags=["analysis"])
+
+@router.post("/generate-block")
+async def generate_analysis_block(
+    request: BlockGenerationRequest,
+    user: User = Depends(get_current_user)
+) -> EventSourceResponse:
+    """
+    Génère un block analysis (markdown/chart/text) via streaming
+    """
+    return EventSourceResponse(
+        stream_block_generation(request, user)
+    )
+
+@router.post("/enhance-block")
+async def enhance_existing_block(
+    block_id: str,
+    enhancement: BlockEnhancementRequest
+):
+    """
+    Améliore un block existant (reformulation, enrichissement)
+    """
+    pass
+
+@router.post("/suggest-insights")
+async def suggest_insights_from_canvas(
+    document_id: str
+):
+    """
+    Analyse le canvas existant et propose de nouveaux insights
+    """
+    pass
+```
+
+#### E.2 - Nouveaux Tools MCP
+
+**Fichier** : `app-v4/services/tools/analysis_tools.py`
+
+```python
+class AnalysisTools:
+    
+    async def create_markdown_block(
+        self, content: str, title: str
+    ) -> Dict:
+        """Tool: Créer un block markdown"""
+        pass
+    
+    async def create_chart_block(
+        self, chart_config: Dict, data: List[Dict]
+    ) -> Dict:
+        """Tool: Créer un chart interactif"""
+        pass
+    
+    async def create_text_analysis(
+        self, analysis: str, sources: List[str]
+    ) -> Dict:
+        """Tool: Créer un texte d'analyse structuré"""
+        pass
+    
+    async def embed_dashboard(
+        self, metabase_id: str, filters: Dict
+    ) -> Dict:
+        """Tool: Embedder un dashboard Metabase"""
+        pass
+```
+
+#### E.3 - Prompt Engineering
+
+**Fichier** : `app-v4/agents/analysis_agent.py`
+
+```python
+ANALYSIS_SYSTEM_PROMPT = """
+Tu es un Data Analyst Copilot expert. Ton rôle est de créer
+des blocks d'analyse structurés et éditables pour un canvas collaboratif.
+
+Types de blocks disponibles :
+- MARKDOWN: Documentation, explications, conclusions
+- CHART: Visualisations Recharts (bar, line, pie, scatter)
+- TEXT: Analyses narratives enrichies
+- IFRAME: Dashboards Metabase embedded
+
+Directives :
+1. Crée des blocks autonomes et réutilisables
+2. Chaque block doit avoir un titre clair
+3. Favorise la clarté et la concision
+4. Cite tes sources de données
+5. Propose des actions next steps
+
+Workflow :
+1. Analyse la requête utilisateur
+2. Détermine le(s) type(s) de block approprié(s)
+3. Génère le contenu via les tools disponibles
+4. Retourne les blocks au format standard
+"""
+```
+
+**Tests de validation** :
+- ✅ Génération blocks via SSE
+- ✅ Tools MCP enregistrés
+- ✅ Streaming avec metadata
+
+---
+
+### PHASE F : UI Polish & Features (app-ui)
+**Durée estimée** : 1-2 sessions
+
+#### F.1 - Block Actions
+
+**Fichiers** :
+- `app/src/components/analysis/BlockActions.tsx` - Toolbar par block
+- `app/src/components/analysis/BlockComments.tsx` - Annotations
+
+**Fonctionnalités** :
+- Edit inline
+- Duplicate
+- Move up/down
+- Delete with confirmation
+- Add comments
+- Export block (PNG/PDF)
+
+#### F.2 - Document Management
+
+**Fichier** : `app/src/components/analysis/DocumentSidebar.tsx`
+
+```typescript
+// Liste des analysis documents
+// Quick actions: rename, duplicate, delete, share
+// Recent documents
+// Templates library
+```
+
+#### F.3 - Collaboration Features
+
+- **Version History** : Track changes
+- **Comments & Annotations** : Per block discussions
+- **Share & Export** : PDF, Markdown, HTML
+- **Templates** : Pre-built analysis structures
+
+**Tests de validation** :
+- ✅ Actions sur blocks fluides
+- ✅ Document management complet
+- ✅ Export multi-formats
+
+---
+
+### PHASE G : Advanced Features (app-ui + app-v4)
+**Durée estimée** : 2 sessions
+
+#### G.1 - AI Suggestions (app-v4)
+
+**Endpoint** : `/analysis/suggest-next`
+
+```python
+# Analyse le canvas actuel
+# Propose des next steps intelligents
+# Suggère des visualisations complémentaires
+```
+
+#### G.2 - Auto-Layout (app-ui)
+
+**Fichier** : `app/src/utils/canvasLayout.ts`
+
+```typescript
+// Algorithme d'organisation automatique des blocks
+// Détection de patterns (intro → data → viz → conclusion)
+// Smart spacing et grouping
+```
+
+#### G.3 - Real-time Collaboration (optionnel)
+
+- WebSocket pour édition multi-user
+- Cursors et presence awareness
+- Conflict resolution
+
+---
+
+## 🗂️ Récapitulatif par Service
+
+### **app-ui** (Frontend + Backend Wasp)
+
+**Nouveaux fichiers** :
+```
+app/src/
+├── pages/
+│   └── AnalysisPage.tsx                    # Page principale
+├── components/
+│   ├── analysis/
+│   │   ├── AnalysisLayout.tsx              # Split-view resizable
+│   │   ├── AnalysisCanvas.tsx              # Canvas container
+│   │   ├── DocumentSidebar.tsx             # Gestion documents
+│   │   ├── BlockToolbar.tsx                # Actions globales
+│   │   ├── BlockActions.tsx                # Actions par block
+│   │   └── blocks/
+│   │       ├── MarkdownBlock.tsx           # Block markdown
+│   │       ├── ChartBlock.tsx              # Block chart
+│   │       ├── IframeBlock.tsx             # Block iframe
+│   │       └── TextBlock.tsx               # Block texte
+│   └── ui/
+│       └── ChatInterface.tsx (MODIFIÉ)     # Support mode analysis
+├── hooks/
+│   └── useCanvasBlocks.ts                  # State management canvas
+└── server/
+    └── analysis.ts                          # API operations
+
+app/
+├── main.wasp (MODIFIÉ)                      # Routes + queries/actions
+└── schema.prisma (MODIFIÉ)                  # Models Analysis
+```
+
+**Modifications** :
+- `DataAnalystSidebar.tsx` : Item "Analysis"
+- `ChatInterface.tsx` : Mode analysis + callbacks
+- `main.wasp` : Routes + API definitions
+- `schema.prisma` : Tables AnalysisDocument + AnalysisBlock
+
+### **app-v4** (Agent IA)
+
+**Nouveaux fichiers** :
+```
+app-v4/
+├── api/routers/
+│   └── analysis.py                          # Endpoints analysis
+├── agents/
+│   └── analysis_agent.py                    # Agent spécialisé
+├── services/tools/
+│   └── analysis_tools.py                    # Tools MCP analysis
+└── prompts/
+    └── analysis_prompts.py                  # System prompts
+```
+
+**Endpoints à créer** :
+- `POST /analysis/generate-block` - Génération block via streaming
+- `POST /analysis/enhance-block` - Amélioration block existant
+- `POST /analysis/suggest-insights` - Suggestions intelligentes
+- `POST /analysis/suggest-next` - Next steps recommandés
+
+**Tools MCP à créer** :
+- `create_markdown_block`
+- `create_chart_block`
+- `create_text_analysis`
+- `embed_dashboard`
+
+---
+
+## 🎯 Ordre d'Exécution Recommandé
+
+### Sprint 1 (Session 1-2)
+1. **PHASE A** : Structure de base + routing
+2. **PHASE B.1** : Composants blocks basiques
+3. **PHASE C** : Split-view layout
+
+**Livrable** : Page `/analysis` navigable avec canvas vide et chat intégré
+
+### Sprint 2 (Session 3-4)
+4. **PHASE B.2** : Block management complet
+5. **PHASE D** : Backend API + database
+6. **PHASE F.1** : Block actions
+
+**Livrable** : Canvas fonctionnel avec CRUD blocks manuel
+
+### Sprint 3 (Session 5-6)
+7. **PHASE E** : Integration agent IA
+8. **PHASE F.2-F.3** : Document management + collaboration
+
+**Livrable** : Génération automatique blocks par IA
+
+### Sprint 4 (Session 7+)
+9. **PHASE G** : Advanced features (suggestions, auto-layout)
+
+**Livrable** : Fonctionnalités avancées + polish
+
+---
+
+## ✅ Checklist de Validation
+
+### Fonctionnalités Core
+- [ ] Navigation `/analysis` opérationnelle
+- [ ] Canvas avec blocks markdown/chart/iframe/text
+- [ ] Drag-and-drop réorganisation
+- [ ] Édition inline des blocks
+- [ ] ChatInterface intégré (réutilisation)
+- [ ] Génération blocks par IA via streaming
+- [ ] Persistence documents + blocks
+- [ ] CRUD operations complètes
+
+### Intégration
+- [ ] Layout partagé avec `/insights` et `/connectors`
+- [ ] Communication app-ui ↔ app-v4 via REST/SSE
+- [ ] Tools MCP enregistrés dans agent
+- [ ] Artifacts envoyés au canvas automatiquement
+
+### UX/UI
+- [ ] Design cohérent avec UI existante
+- [ ] Responsive design
+- [ ] Loading states et error handling
+- [ ] Keyboard shortcuts
+- [ ] Undo/redo fonctionnel
+
+---
+
+## 📚 Dépendances Techniques
+
+### À Installer (app-ui)
+```json
+{
+  "react-markdown": "^9.0.0",
+  "react-syntax-highlighter": "^15.5.0",
+  "react-resizable-panels": "^2.0.0",
+  "dnd-kit": "^6.0.0",
+  "@tiptap/react": "^2.1.0" // Pour WYSIWYG
+}
+```
+
+### À Installer (app-v4)
+```bash
+# Déjà présent normalement
+fastapi, sse-starlette, pydantic
+```
+
+---
+
+**Prêt à démarrer ?** Je recommande de commencer par **PHASE A + B.1** pour avoir une base visuelle rapidement. On peut itérer ensuite sur les fonctionnalités avancées.

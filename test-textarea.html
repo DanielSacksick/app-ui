@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Textarea Auto-resize</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        
+        .container {
+            position: relative;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 16px;
+            background: white;
+        }
+        
+        .textarea {
+            width: 100%;
+            min-height: 48px;
+            max-height: 144px;
+            resize: none;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            padding: 8px 80px 8px 12px; /* Right padding for buttons */
+            font-size: 14px;
+            line-height: 24px;
+            font-family: inherit;
+            transition: all 0.2s ease-out;
+            overflow-y: hidden;
+        }
+        
+        .textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 1px #3b82f6;
+        }
+        
+        .toolbar {
+            position: absolute;
+            bottom: 18px;
+            right: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 10;
+        }
+        
+        .button {
+            padding: 6px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            background: white;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+        
+        .button:hover {
+            background: #f3f4f6;
+        }
+        
+        .send-button {
+            background: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+            width: 32px;
+            height: 32px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .send-button:hover {
+            background: #2563eb;
+        }
+    </style>
+</head>
+<body>
+    <h1>Test Textarea Auto-resize</h1>
+    <p>Testez les fonctionnalités :</p>
+    <ul>
+        <li>Hauteur minimale : 2 lignes (48px)</li>
+        <li>Auto-grow jusqu'à 6 lignes (144px)</li>
+        <li>Scroll après 6 lignes</li>
+        <li>Pas de chevauchement avec les boutons</li>
+        <li>Enter pour envoyer, Shift+Enter pour nouvelle ligne</li>
+    </ul>
+    
+    <div class="container">
+        <form id="testForm">
+            <textarea 
+                id="testTextarea" 
+                class="textarea" 
+                placeholder="Tapez votre message ici... Utilisez Enter pour envoyer, Shift+Enter pour une nouvelle ligne."
+            ></textarea>
+            <div class="toolbar">
+                <button type="button" class="button">📎</button>
+                <button type="button" class="button">🎤</button>
+                <button type="button" class="button">Model</button>
+                <button type="submit" class="send-button">➤</button>
+            </div>
+        </form>
+    </div>
+    
+    <div id="output" style="margin-top: 20px; padding: 10px; background: #f9fafb; border-radius: 4px;"></div>
+
+    <script>
+        const textarea = document.getElementById('testTextarea');
+        const output = document.getElementById('output');
+        const form = document.getElementById('testForm');
+        
+        function adjustHeight() {
+            // Reset height to auto to get the correct scrollHeight
+            textarea.style.height = 'auto';
+            
+            // Calculate line height (24px per line)
+            const lineHeight = 24;
+            const minLines = 2;
+            const maxLines = 6;
+            
+            const minHeight = lineHeight * minLines;
+            const maxHeight = lineHeight * maxLines;
+            
+            // Set height based on content, but within min/max bounds
+            const scrollHeight = textarea.scrollHeight;
+            const newHeight = Math.min(Math.max(scrollHeight, minHeight), maxHeight);
+            
+            textarea.style.height = `${newHeight}px`;
+            
+            // Enable/disable scrolling based on whether we've reached max height
+            if (scrollHeight > maxHeight) {
+                textarea.style.overflowY = 'auto';
+            } else {
+                textarea.style.overflowY = 'hidden';
+            }
+            
+            // Update output
+            const lines = textarea.value.split('\n').length;
+            output.innerHTML = `
+                <strong>Debug Info:</strong><br>
+                Lignes: ${lines}<br>
+                ScrollHeight: ${scrollHeight}px<br>
+                NewHeight: ${newHeight}px<br>
+                OverflowY: ${textarea.style.overflowY}<br>
+                Min/Max: ${minHeight}px / ${maxHeight}px
+            `;
+        }
+        
+        // Adjust height on input
+        textarea.addEventListener('input', () => {
+            setTimeout(adjustHeight, 0);
+        });
+        
+        // Handle Enter key
+        textarea.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                form.dispatchEvent(new Event('submit'));
+            }
+        });
+        
+        // Handle form submit
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            alert(`Message envoyé: "${textarea.value}"`);
+            textarea.value = '';
+            adjustHeight();
+        });
+        
+        // Initial adjustment
+        adjustHeight();
+    </script>
+</body>
+</html>
